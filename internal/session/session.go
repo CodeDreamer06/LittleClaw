@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -55,7 +56,7 @@ func NewStore(root string) (*Store, error) {
 func New(cwd, providerName, model string) Session {
 	now := time.Now()
 	return Session{
-		ID:        now.Format("20060102-150405"),
+		ID:        now.Format("20060102-150405") + "-" + strconv.FormatInt(now.UnixMilli()%1000, 10),
 		Title:     "New mission",
 		CreatedAt: now,
 		UpdatedAt: now,

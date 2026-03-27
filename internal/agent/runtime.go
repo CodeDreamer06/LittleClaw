@@ -79,6 +79,15 @@ func (r *Runtime) RunTurn(ctx context.Context, sess *session.Session, input stri
 		defer close(ch)
 
 		sess.Messages = append(sess.Messages, provider.Message{Role: provider.RoleUser, Content: input})
+		if sess.Title == "New mission" {
+			title := strings.TrimSpace(input)
+			if len(title) > 48 {
+				title = strings.TrimSpace(title[:48]) + "…"
+			}
+			if title != "" {
+				sess.Title = title
+			}
+		}
 		sess.Events = append(sess.Events, session.Event{
 			Kind:      "user",
 			Label:     "User prompt",

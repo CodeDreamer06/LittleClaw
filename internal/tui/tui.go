@@ -60,8 +60,12 @@ var (
 	assistantTone = lipgloss.Color("#F4F7FF")
 )
 
-func Run(cfg config.Config) error {
-	app, err := newModel(cfg)
+type Options struct {
+	ResumeID string
+}
+
+func Run(cfg config.Config, opts Options) error {
+	app, err := newModel(cfg, opts)
 	if err != nil {
 		return err
 	}
@@ -70,7 +74,7 @@ func Run(cfg config.Config) error {
 	return err
 }
 
-func newModel(cfg config.Config) (model, error) {
+func newModel(cfg config.Config, opts Options) (model, error) {
 	store, err := session.NewStore(cfg.SessionDir)
 	if err != nil {
 		return model{}, err
@@ -86,7 +90,13 @@ func newModel(cfg config.Config) (model, error) {
 
 	sessions, _ := store.List()
 	var sess session.Session
-	if len(sessions) > 0 {
+	if opts.ResumeID != "" {
+		loaded, err := store.Load(opts.ResumeID)
+		if err != nil {
+			return model{}, err
+		}
+		sess = loaded
+	} else if len(sessions) > 0 {
 		sess = sessions[0]
 	} else {
 		sess = session.New(cwd, llm.Name(), cfg.Model)
