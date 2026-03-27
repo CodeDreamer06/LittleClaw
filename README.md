@@ -61,7 +61,8 @@ For coding agents and curious humans, here's where everything lives:
 
 ```
 littleclaw/
-├── cmd/littleclaw/        # 🚪 CLI entrypoint (where the journey begins)
+├── cmd/claw/             # 🚪 Primary CLI entrypoint
+├── cmd/littleclaw/       # ↩️ Compatibility alias
 ├── internal/
 │   ├── agent/             # 🧠 Agent runtime and tool loop (the brain)
 │   ├── command/           # ⌨️ Slash command parsing (interpreter)
@@ -92,17 +93,23 @@ The module uses:
 
 ```bash
 # Clone and enter
-git clone <your-repo-url> littleclaw
+git clone https://github.com/CodeDreamer06/LittleClaw.git
 cd littleclaw
 
 # Set your key
 export OPENAI_API_KEY=your_key_here
 
 # Launch! 🚀
-go run ./cmd/littleclaw
+go run ./cmd/claw
 ```
 
 ### Build Binary 🏗️
+
+```bash
+go build -o claw ./cmd/claw
+```
+
+Compatibility alias:
 
 ```bash
 go build -o littleclaw ./cmd/littleclaw
@@ -115,11 +122,13 @@ go build -o littleclaw ./cmd/littleclaw
 ### CLI Modes 🌟
 
 ```bash
-littleclaw                 # Start fresh ✨
-littleclaw chat           # Same as above 💬
-littleclaw resume <id>    # Continue previous 🔄
-littleclaw sessions       # See all conversations 📋
+claw                      # Start fresh ✨
+claw chat                 # Same as above 💬
+claw resume <id>          # Continue previous 🔄
+claw sessions             # See all conversations 📋
 ```
+
+`littleclaw` still works as a compatibility command, but `claw` is now the primary one.
 
 ### Slash Commands (Inside TUI) ⚡
 
@@ -195,9 +204,13 @@ LittleClaw lives in your user config directory:
 LittleClaw comes with built-in capabilities:
 
 - `shell` — Run commands in your environment ⚡
+- `pwd` — Show the session working directory 📍
 - `read_file` — Peek at files 👁️
 - `write_file` — Create or overwrite ✍️
+- `append_file` — Add content to existing files 🧵
 - `list_files` — Browse directories 📂
+- `search_files` — Search project contents quickly 🔎
+- `make_dir` — Create directory trees 🗃️
 
 **Safety model:** These run autonomously by default (v1). But you're never flying blind:
 - ✅ Executions show in activity panel

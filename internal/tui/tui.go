@@ -311,11 +311,15 @@ func (m model) handleParsed(parsed command.Parsed) (tea.Model, tea.Cmd) {
 		m.rebuildFeed()
 		m.pushActivity("🧭 switched session to " + sess.ID)
 	case command.KindModel:
-		if parsed.Arg != "" {
-			m.session.Model = parsed.Arg
-			_ = m.store.Save(m.session)
-			m.pushActivity("🧠 model set to " + parsed.Arg)
+		if parsed.Arg == "" {
+			m.pushActivity("🧠 current model: " + m.session.Model)
+			break
 		}
+		m.session.Model = parsed.Arg
+		m.cfg.Model = parsed.Arg
+		_ = config.Save(m.cfg)
+		_ = m.store.Save(m.session)
+		m.pushActivity("🧠 model set to " + parsed.Arg)
 	case command.KindProvider:
 		if parsed.Arg == "" {
 			m.pushActivity("providers: " + strings.Join(m.providers.Names(), ", "))
@@ -332,6 +336,8 @@ func (m model) handleParsed(parsed command.Parsed) (tea.Model, tea.Cmd) {
 		m.provider = llm
 		m.runtime = agent.NewRuntime(llm, m.toolReg, m.store, m.session.CWD, m.cfg.ToolsTimeoutSecs)
 		m.session.Provider = parsed.Arg
+		m.cfg.Provider = parsed.Arg
+		_ = config.Save(m.cfg)
 		_ = m.store.Save(m.session)
 		m.pushActivity("🔌 provider set to " + parsed.Arg)
 	case command.KindCWD:

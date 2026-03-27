@@ -33,3 +33,28 @@ func TestShellToolTimeout(t *testing.T) {
 		t.Fatalf("expected failure result, got %#v", result)
 	}
 }
+
+func TestAppendAndSearchTools(t *testing.T) {
+	rt := &Runtime{CWD: t.TempDir(), DefaultTimeout: 5}
+
+	write := WriteFileTool{}
+	_, err := write.Run(context.Background(), json.RawMessage(`{"path":"notes.txt","content":"alpha\n"}`), rt)
+	if err != nil {
+		t.Fatalf("write.Run returned error: %v", err)
+	}
+
+	appendTool := AppendFileTool{}
+	_, err = appendTool.Run(context.Background(), json.RawMessage(`{"path":"notes.txt","content":"beta keyword\n"}`), rt)
+	if err != nil {
+		t.Fatalf("append.Run returned error: %v", err)
+	}
+
+	search := SearchFilesTool{}
+	result, err := search.Run(context.Background(), json.RawMessage(`{"pattern":"keyword"}`), rt)
+	if err != nil {
+		t.Fatalf("search.Run returned error: %v", err)
+	}
+	if !strings.Contains(result.Output, "notes.txt") {
+		t.Fatalf("expected search result to mention notes.txt, got %q", result.Output)
+	}
+}
