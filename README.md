@@ -1,222 +1,284 @@
-# LittleClaw
+# LittleClaw 🐾
 
-LittleClaw is a fast, terminal-native AI agent for macOS power users. It runs as an interactive full-screen TUI, keeps resumable conversations on disk, can execute shell and filesystem actions, and is structured so the runtime can later evolve into a true background daemon.
+> *A fast, terminal-native AI companion that feels like it's right there with you in the shell*
 
-The current implementation is a strong v1 foundation:
-- Bubble Tea + Lip Gloss TUI with a split chat/activity layout
-- slash commands like `/new`, `/compact`, `/sessions`, `/switch`, `/model`, `/provider`, `/cwd`, `/tools`, `/help`, `/clear`, and `/exit`
-- provider abstraction with an OpenAI implementation and offline fallback mode
-- autonomous tool execution for shell, file reads, file writes, and directory listing
-- persisted sessions with summaries/compaction
-- resumable chat history and CLI session listing
-- test coverage for command parsing, session persistence/compaction, tool execution, and runtime tool loops
+When you spend hours in the terminal, you deserve an AI that feels like a natural extension of your workflow—not some clunky web interface fighting for your attention. LittleClaw is built for macOS power users who want their AI close, fast, and resumable. 💻✨
 
-## Why LittleClaw
+This is **v1**—a strong foundation that's already useful, with architecture designed to evolve into a true background daemon someday. Think of it as your terminal companion growing up alongside you. 🌱
 
-LittleClaw is meant to feel faster and more alive than the usual “chat wrapped in a terminal” experience:
-- terminal-first instead of browser-first
-- keyboard-driven, streaming, and low-friction
-- easy to extend with new providers and tools
-- optimized for a solo operator working directly in their local machine context
+---
 
-## Current Status
+## ✨ What Makes LittleClaw Feel Different
 
-Implemented now:
-- local-first runtime process
-- session persistence under the user config directory
-- OpenAI provider wiring
-- TUI shell with activity log and shortcuts
-- tool execution loop
-- compaction flow
-- CLI modes for `chat`, `resume`, and `sessions`
+Most AI tools feel like *chatbots in a browser window*. LittleClaw feels like *thinking with your terminal*:
 
-Planned next:
-- true background daemon and attach/detach client
-- richer long-term memory
-- diff-aware edit previews
-- more providers like Anthropic and Ollama
-- recurring automation/jobs
-- plugin SDK for tools/providers
+- **🖥️ Terminal-first, not browser-first** — It lives where you already are
+- **⌨️ Keyboard-driven & streaming** — No mouse gymnastics required  
+- **⚡ Low-friction** — Jump back into any conversation instantly
+- **🔧 Built to extend** — New providers and tools feel natural to add
+- **🎯 Solo operator optimized** — Works directly in your local machine context
 
-## Project Structure
+---
 
-```text
-cmd/littleclaw        CLI entrypoint
-internal/agent        Agent runtime and tool loop
-internal/command      Slash command parsing
-internal/config       Config loading and defaults
-internal/provider     Provider interfaces and OpenAI implementation
-internal/session      Session persistence and compaction
-internal/tools        Shell/filesystem tools
-internal/tui          Bubble Tea interface
+## 🎬 Current State: What You Can Do Today
+
+LittleClaw is already very capable! Here's what's waiting for you:
+
+### The Experience 💫
+- **🫧 Bubble Tea + Lip Gloss TUI** — Beautiful split chat/activity layout that feels snappy
+- **💬 Slash commands** — `/new`, `/compact`, `/sessions`, `/switch`, `/model`, `/provider`, `/cwd`, `/tools`, `/help`, `/clear`, `/exit`
+- **🔄 Resumable conversations** — Pick up exactly where you left off
+- **🗂️ Persisted sessions** — Everything saved to disk, never lost
+- **🧠 Session summaries** — Compact long conversations automatically
+
+### Smart Execution 🛠️
+- **🤖 Autonomous tools** — Shell, file reads, file writes, directory listing
+- **🔌 Provider abstraction** — OpenAI implementation with graceful offline fallback
+- **⏸️ Interrupt anytime** — `ctrl+c` when you need to pause or pivot
+
+### Developer Happiness 🧑‍💻
+- **✅ Solid test coverage** — Commands, sessions, tools, and runtime loops all tested
+- **📦 CLI modes** — `chat`, `resume`, `sessions` for different workflows
+
+---
+
+## 🔮 What's Coming Next
+
+The future is exciting:
+
+- **👻 True background daemon** — Detach and attach, like a friendly ghost
+- **🧠 Richer long-term memory** — Your context, amplified
+- **📝 Diff-aware edit previews** — See changes before they happen
+- **🌐 More providers** — Anthropic, Ollama, and beyond
+- **⏰ Recurring automation/jobs** — Set it and trust it
+- **🔌 Plugin SDK** — Build your own tools and providers
+
+---
+
+## 🏗️ Project Structure
+
+For coding agents and curious humans, here's where everything lives:
+
+```
+littleclaw/
+├── cmd/littleclaw/        # 🚪 CLI entrypoint (where the journey begins)
+├── internal/
+│   ├── agent/             # 🧠 Agent runtime and tool loop (the brain)
+│   ├── command/           # ⌨️ Slash command parsing (interpreter)
+│   ├── config/            # ⚙️ Config loading and defaults (settings)
+│   ├── provider/          # 🔌 Provider interfaces and OpenAI impl (communication)
+│   ├── session/           # 💾 Session persistence and compaction (memory)
+│   ├── tools/             # 🛠️ Shell/filesystem tools (hands)
+│   └── tui/               # 🎨 Bubble Tea interface (face)
 ```
 
-## Requirements
+---
 
-- macOS or another Unix-like terminal environment
-- Go `1.26.1` toolchain available
-- `OPENAI_API_KEY` set to use the OpenAI provider
+## 🚀 Getting Started
 
-The module is configured with:
+### Requirements 📋
+
+- **🍎 macOS** (or another Unix-like terminal environment)
+- **🐹 Go `1.26.1`** toolchain
+- **🔑 `OPENAI_API_KEY`** set in your environment
+
+The module uses:
 - `go 1.25.0`
 - `toolchain go1.26.1`
 
-That matches the currently installed toolchain on this machine and the latest stable patch release listed by the official Go release history as of March 27, 2026.
+(These match the latest stable as of March 27, 2026)
 
-## Setup
+### Quick Start ⚡
 
 ```bash
+# Clone and enter
 git clone <your-repo-url> littleclaw
 cd littleclaw
+
+# Set your key
 export OPENAI_API_KEY=your_key_here
+
+# Launch! 🚀
 go run ./cmd/littleclaw
 ```
 
-Build a binary:
+### Build Binary 🏗️
 
 ```bash
 go build -o littleclaw ./cmd/littleclaw
 ```
 
-## Commands
+---
 
-CLI modes:
+## 🎮 Commands Reference
+
+### CLI Modes 🌟
 
 ```bash
-littleclaw
-littleclaw chat
-littleclaw resume <session-id>
-littleclaw sessions
+littleclaw                 # Start fresh ✨
+littleclaw chat           # Same as above 💬
+littleclaw resume <id>    # Continue previous 🔄
+littleclaw sessions       # See all conversations 📋
 ```
 
-Slash commands inside the TUI:
+### Slash Commands (Inside TUI) ⚡
 
 ```text
-/new
-/compact
-/sessions
-/switch <id>
-/model <name>
-/provider <name>
-/cwd <path>
-/tools
-/help
-/clear
-/exit
+/new           🆕  Fresh conversation
+/compact      🗜️  Summarize older turns
+/sessions     📋  List all sessions
+/switch <id>  🔄  Jump to session
+/model <name> 🧠  Change AI model
+/provider <n> 🔌  Switch provider
+/cwd <path>   📁  Change working dir
+/tools        🛠️  See available tools
+/help         ❓  Get help
+/clear        🧹  Clear screen
+/exit         👋  Say goodbye
 ```
 
-Keyboard shortcuts:
+### Keyboard Shortcuts 🎹
 
 ```text
-ctrl+n   new conversation
-ctrl+l   compact conversation
-ctrl+c   interrupt current work, or quit if idle
-tab      toggle help panel
-enter    submit prompt
+ctrl+n    🆕  New conversation
+ctrl+l    🗜️  Compact conversation
+ctrl+c    ⏹️  Interrupt work (or quit)
+tab       ❓  Toggle help panel
+enter     ⬆️  Submit prompt
 ```
 
-## How It Works
+---
 
-1. The TUI accepts a prompt or slash command.
-2. Normal prompts are appended to the active session.
-3. The agent runtime sends the current conversation and tool schemas to the selected provider.
-4. If the model emits tool calls, LittleClaw executes them sequentially.
-5. Tool outputs are written back into the conversation as tool messages.
-6. The provider is called again until the turn completes.
-7. Sessions are saved to disk so they can be resumed later.
+## 🧩 How It Works
 
-Compaction behavior:
-- `/compact` summarizes older turns into a summary block
-- full history remains in the session file on disk
-- the live context becomes smaller and cheaper for later turns
+1. **💬 You speak** — TUI accepts your prompt or slash command
+2. **📝 We remember** — Normal prompts append to active session
+3. **🚀 AI thinks** — Agent sends conversation + tool schemas to provider
+4. **🛠️ Action time** — Model emits tool calls → LittleClaw executes
+5. **📊 Results return** — Tool outputs feed back into conversation
+6. **🔄 Continue** — Provider called again until turn completes
+7. **💾 Save state** — Sessions written to disk for resumption
 
-## Storage
+### 🗜️ Compaction Magic
+- `/compact` creates a summary of older turns
+- **Full history preserved** on disk
+- **Live context shrinks** — cheaper, faster future turns!
 
-By default LittleClaw stores config and sessions under the user config directory:
+---
 
-```text
+## 💾 Storage
+
+LittleClaw lives in your user config directory:
+
+```
 ~/Library/Application Support/littleclaw/
 ```
 
-With the current implementation:
-- `config.json` stores the app config
-- `sessions/*.json` stores session transcripts, events, usage, and summaries
+**What's inside:**
+- `config.json` — Your app settings ⚙️
+- `sessions/*.json` — Every conversation, transcript, events, usage, summaries 💭
 
-## Providers
+---
 
-Current provider support:
-- `openai`
-- `fallback` (automatic offline fallback when OpenAI credentials are missing)
+## 🔌 Providers
 
-The provider layer is intentionally pluggable. To add another provider, implement the `Provider` interface in `internal/provider`.
+**Currently supported:**
+- `openai` — The smart one 🧠
+- `fallback` — Offline mode when you need it 🌙
 
-## Tools
+**Adding more:** Just implement the `Provider` interface in `internal/provider`. It's designed to be welcoming to new friends!
 
-Built-in tools today:
-- `shell`
-- `read_file`
-- `write_file`
-- `list_files`
+---
 
-These tools run with full autonomy by default. There is no approval gate in v1. The safety model right now is visibility plus interruption:
-- tool executions are shown in the activity panel
-- long-running work can be interrupted with `ctrl+c`
+## 🛠️ Tools
 
-## Testing
+LittleClaw comes with built-in capabilities:
 
-Run the full test suite:
+- `shell` — Run commands in your environment ⚡
+- `read_file` — Peek at files 👁️
+- `write_file` — Create or overwrite ✍️
+- `list_files` — Browse directories 📂
+
+**Safety model:** These run autonomously by default (v1). But you're never flying blind:
+- ✅ Executions show in activity panel
+- ⏸️ `ctrl+c` interrupts anytime
+
+---
+
+## ✅ Testing
 
 ```bash
 go test ./...
 ```
 
-The current tests cover:
-- command parsing
-- session save/load/compact
-- shell tool success and timeout
-- agent runtime tool-call loop with a mocked provider
+**What's covered:**
+- ✅ Command parsing
+- ✅ Session save/load/compact
+- ✅ Shell tool (success + timeout)
+- ✅ Agent runtime tool-call loop
+- ✅ Mocked provider interactions
 
-## Design Notes
+---
 
-Why Bubble Tea:
-- mature Go-native TUI stack
-- good layout primitives
-- reliable terminal rendering model
+## 🎨 Design Philosophy
 
-Why process-local v1 instead of daemon-first:
-- simpler initial runtime
-- easier debugging
-- stable architecture still preserved for a later service split
+### Why Bubble Tea? 🫧
+- Mature Go-native TUI stack
+- Beautiful layout primitives
+- Reliable terminal rendering
 
-Why OpenAI first:
-- one strong reference provider keeps the abstraction honest
-- avoids overbuilding for provider-specific differences too early
+### Why Process-Local v1? 🌱
+- Simpler initial runtime
+- Easier to debug and iterate
+- Architecture still supports future service split
 
-## Progress Log
+### Why OpenAI First? 🎯
+- One strong reference keeps abstraction honest
+- Avoids overbuilding for hypothetical differences
 
-Completed in this iteration:
-- initialized Git and project module
-- aligned the module toolchain to Go `1.26.1`
-- built the core runtime, provider layer, session store, and TUI
-- added CLI resume/list flows
-- added baseline tests
+---
 
-Recommended next milestones:
-- add true streaming Responses API integration
-- add patch/diff-aware edit tools
-- add searchable session picker in the TUI
-- add daemon mode with background jobs
-- add macOS notifications and richer theme customization
+## 📈 Progress Log
 
-## Notes For Future Work
+### ✨ Recently Completed
+- ✅ Git initialized and module created
+- ✅ Go `1.26.1` toolchain aligned
+- ✅ Core runtime built
+- ✅ Provider layer + OpenAI implementation
+- ✅ Session store with persistence
+- ✅ TUI with Bubble Tea
+- ✅ CLI resume/list flows
+- ✅ Baseline test coverage
 
-If you come back to this later, the highest-leverage next changes are:
-- split the runtime behind a transport so a daemon and client can share logic
-- enrich tool metadata and error surfaces
-- add session title generation and project memory
-- replace the fallback provider with more explicit onboarding UI
-- improve command palette and session switching UX
+### 🎯 Next Milestones
+- [ ] True streaming Responses API integration
+- [ ] Patch/diff-aware edit tools
+- [ ] Searchable session picker in TUI
+- [ ] Daemon mode with background jobs
+- [ ] macOS notifications
+- [ ] Richer theme customization
 
-## License
+---
 
-No license has been added yet.
+## 🔮 Future Work Notes
+
+For future contributors (or future you!):
+
+**High-leverage changes:**
+- Split runtime behind transport → daemon/client shared logic
+- Enrich tool metadata and error surfaces
+- Session title generation and project memory
+- Replace fallback with explicit onboarding UI
+- Improve command palette and session switching UX
+
+---
+
+## 📜 License
+
+No license yet — figure out how you want to share LittleClaw with the world! 🌍
+
+---
+
+<p align="center">
+  <i>Made with 💻 and 🧡 for terminal dwellers everywhere</i>
+</p>
