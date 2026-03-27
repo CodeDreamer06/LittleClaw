@@ -277,6 +277,8 @@ go test ./...
 - ✅ provider API key/base URL now configurable from inside the TUI
 - ✅ TUI visual pass with a more playful, pastel layout
 - ✅ tests added for config defaults and custom provider base URLs
+- ✅ TUI reworked again with a darker opencode-inspired operator layout and denser right rail
+- ✅ helper tests added for sidebar-derived file state and key masking
 
 ### 🔜 Highest-Value Remaining Work
 - daemon mode for true 24/7 background execution

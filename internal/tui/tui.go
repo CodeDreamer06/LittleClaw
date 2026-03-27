@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"littleclaw/internal/agent"
@@ -49,19 +50,19 @@ type model struct {
 }
 
 var (
-	appBG         = lipgloss.Color("#FFF8F0")
-	panelBG       = lipgloss.Color("#FFFDF9")
-	panelBorder   = lipgloss.Color("#F4B6A6")
-	accent        = lipgloss.Color("#E87461")
-	accentSoft    = lipgloss.Color("#FFD8C2")
-	accentWarm    = lipgloss.Color("#FFAF87")
-	success       = lipgloss.Color("#5E9C76")
-	errorColor    = lipgloss.Color("#D95D74")
-	subtle        = lipgloss.Color("#7C6F68")
-	userColor     = lipgloss.Color("#A65E2E")
-	assistantTone = lipgloss.Color("#4A403A")
-	candy         = lipgloss.Color("#F7C7D9")
-	berry         = lipgloss.Color("#C66B7B")
+	appBG         = lipgloss.Color("#0B0B0C")
+	panelBG       = lipgloss.Color("#111214")
+	panelBorder   = lipgloss.Color("#2B2F36")
+	accent        = lipgloss.Color("#8AB4FF")
+	accentSoft    = lipgloss.Color("#1A1D24")
+	accentWarm    = lipgloss.Color("#F5B971")
+	success       = lipgloss.Color("#8FD3A6")
+	errorColor    = lipgloss.Color("#FF8DA1")
+	subtle        = lipgloss.Color("#8B92A1")
+	userColor     = lipgloss.Color("#D9DEE8")
+	assistantTone = lipgloss.Color("#F3F5F7")
+	candy         = lipgloss.Color("#BB9AF7")
+	berry         = lipgloss.Color("#7AA2F7")
 )
 
 type Options struct {
@@ -249,19 +250,11 @@ func (m model) View() string {
 	header := lipgloss.NewStyle().
 		Foreground(berry).
 		Bold(true).
-		Render(fmt.Sprintf("🐾 LittleClaw  ♡  session %s  ♡  %s", m.session.ID, m.statusLine))
+		Render(fmt.Sprintf("claw  •  %s  •  %s", m.session.ID, m.statusLine))
 
 	status := lipgloss.NewStyle().
 		Foreground(subtle).
-		Render(fmt.Sprintf("cwd %s   provider %s   model %s   state %s   compacted %t", shrinkPath(m.session.CWD, 40), m.provider.Name(), m.session.Model, m.status, m.session.Compacted))
-
-	hero := lipgloss.NewStyle().
-		Foreground(accent).
-		Background(accentSoft).
-		Padding(1, 2).
-		Bold(true).
-		Width(m.width - 2).
-		Render("ฅ^•ﻌ•^ฅ  Claw is awake  •  streaming, resumable, and a little dramatic")
+		Render(fmt.Sprintf("cwd %s   provider %s   model %s   state %s   compacted %t", shrinkPath(m.session.CWD, 50), m.provider.Name(), m.session.Model, m.status, m.session.Compacted))
 
 	chat := panelStyle().
 		Width(max(30, (m.width*2/3)-2)).
@@ -271,14 +264,14 @@ func (m model) View() string {
 	side := panelStyle().
 		Width(max(22, (m.width/3)-3)).
 		Height(max(10, m.height-6)).
-		Render(strings.Join(m.activityView(), "\n"))
+		Render(m.sidebarView())
 
 	composer := panelStyle().
 		Width(m.width - 2).
-		Render(m.textarea.View())
+		Render(m.composerView())
 
 	body := lipgloss.JoinHorizontal(lipgloss.Top, chat, side)
-	out := lipgloss.JoinVertical(lipgloss.Left, header, status, hero, body, composer, m.footerView())
+	out := lipgloss.JoinVertical(lipgloss.Left, header, status, body, composer, m.footerView())
 	if m.helpOpen {
 		out += "\n" + panelStyle().Width(m.width-2).Render("⌘ shortcuts: ctrl+n new • ctrl+l compact • ctrl+p settings • ctrl+c interrupt/quit • tab toggle help\n"+command.HelpText())
 	}
@@ -444,8 +437,8 @@ func waitForAgent(ch <-chan agent.Event) tea.Cmd {
 
 func (m *model) rebuildFeed() {
 	m.feed = []string{
-		lipgloss.NewStyle().Foreground(berry).Bold(true).Render("🩷 Claw Lounge"),
-		lipgloss.NewStyle().Foreground(subtle).Render("Slash commands: /new /compact /sessions /switch /model /provider /settings /apikey /baseurl /cwd /tools /help /clear /exit"),
+		lipgloss.NewStyle().Foreground(berry).Bold(true).Render("SESSION"),
+		lipgloss.NewStyle().Foreground(subtle).Render("Use /new, /compact, /sessions, /switch, /model, /provider, /settings, /apikey, /baseurl, /cwd, /tools"),
 	}
 	for _, msg := range m.session.Messages {
 		switch msg.Role {
@@ -496,7 +489,7 @@ func (m *model) appendAssistantChunk(chunk string) {
 
 func (m model) activityView() []string {
 	lines := []string{
-		lipgloss.NewStyle().Foreground(accent).Bold(true).Render("🎀 Activity Garden"),
+		lipgloss.NewStyle().Foreground(accent).Bold(true).Render("ACTIVITY"),
 		lipgloss.NewStyle().Foreground(subtle).Render("tab help • ctrl+p settings"),
 		lipgloss.NewStyle().Foreground(berry).Render("provider " + m.cfg.Provider + " • key " + maskedKey(m.cfg.ProviderProfile(m.cfg.Provider).APIKey)),
 	}
@@ -511,16 +504,15 @@ func (m model) activityView() []string {
 }
 
 func renderUser(text string) string {
-	return lipgloss.NewStyle().Foreground(userColor).Bold(true).Render("🧑‍💻 " + text)
+	return roleCard("You", text, accentWarm)
 }
 
 func renderAssistant(text string) string {
-	return lipgloss.NewStyle().Foreground(assistantTone).Render("🐾 " + text)
+	return roleCard("Claw", text, berry)
 }
 
 func renderToolResult(toolName, body string) string {
-	title := lipgloss.NewStyle().Foreground(success).Bold(true).Render("🛠 " + toolName)
-	return title + "\n" + lipgloss.NewStyle().Foreground(subtle).Render(body)
+	return roleCard("Tool • "+toolName, body, success)
 }
 
 func panelStyle() lipgloss.Style {
@@ -534,7 +526,7 @@ func panelStyle() lipgloss.Style {
 func (m model) settingsView() string {
 	profile := m.cfg.ProviderProfile(m.cfg.Provider)
 	lines := []string{
-		lipgloss.NewStyle().Foreground(accent).Bold(true).Render("⚙️ Provider Studio"),
+		lipgloss.NewStyle().Foreground(accent).Bold(true).Render("PROVIDER STUDIO"),
 		"provider: " + m.cfg.Provider,
 		"model: " + m.session.Model,
 		"api key: " + maskedKey(profile.APIKey),
@@ -553,7 +545,7 @@ func (m model) footerView() string {
 	return lipgloss.NewStyle().
 		Foreground(subtle).
 		Width(m.width - 2).
-		Render("cute mode enabled ✿  tools are autonomous by default  ✿  progress gets logged in README")
+		Render("tab help  •  ctrl+p settings  •  ctrl+n new  •  ctrl+l compact  •  ctrl+c interrupt/quit")
 }
 
 func maskedKey(value string) string {
@@ -580,6 +572,94 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
+}
+
+func roleCard(label, body string, tone lipgloss.Color) string {
+	title := lipgloss.NewStyle().
+		Foreground(tone).
+		Bold(true).
+		Render(label)
+	content := lipgloss.NewStyle().
+		Foreground(userColor).
+		Render(strings.TrimSpace(body))
+	return lipgloss.NewStyle().
+		BorderLeft(true).
+		BorderForeground(tone).
+		PaddingLeft(1).
+		Render(title + "\n" + content)
+}
+
+func (m model) composerView() string {
+	badge := lipgloss.NewStyle().
+		Foreground(accent).
+		Bold(true).
+		Render("PROMPT")
+	hint := lipgloss.NewStyle().
+		Foreground(subtle).
+		Render("enter send  •  alt+enter newline")
+	return badge + "  " + hint + "\n" + m.textarea.View()
+}
+
+func (m model) sidebarView() string {
+	sections := []string{
+		sidebarSection("Mission", []string{
+			m.session.Title,
+			"messages " + fmt.Sprintf("%d", len(m.session.Messages)),
+			"events " + fmt.Sprintf("%d", len(m.session.Events)),
+		}),
+		sidebarSection("Context", []string{
+			fmt.Sprintf("%d input tokens", m.session.TokenUsage.InputTokens),
+			fmt.Sprintf("%d output tokens", m.session.TokenUsage.OutputTokens),
+			fmt.Sprintf("%d total tokens", m.session.TokenUsage.TotalTokens),
+			"provider " + m.cfg.Provider,
+			"model " + m.session.Model,
+		}),
+		sidebarSection("Modified Files", modifiedFilesFromEvents(m.session.Events)),
+		sidebarSection("Activity", m.activityView()),
+	}
+	return strings.Join(sections, "\n\n")
+}
+
+func sidebarSection(title string, items []string) string {
+	if len(items) == 0 {
+		items = []string{"none"}
+	}
+	head := lipgloss.NewStyle().Foreground(accent).Bold(true).Render(strings.ToUpper(title))
+	body := lipgloss.NewStyle().Foreground(subtle).Render("• " + strings.Join(items, "\n• "))
+	return head + "\n" + body
+}
+
+func modifiedFilesFromEvents(events []session.Event) []string {
+	seen := map[string]struct{}{}
+	var files []string
+	for _, event := range events {
+		if event.Kind != "tool" {
+			continue
+		}
+		for _, marker := range []string{"wrote ", "created ", "appended "} {
+			idx := strings.Index(event.Body, marker)
+			if idx == -1 {
+				continue
+			}
+			path := strings.TrimSpace(event.Body[idx+len(marker):])
+			if path == "" {
+				continue
+			}
+			if _, ok := seen[path]; ok {
+				continue
+			}
+			seen[path] = struct{}{}
+			files = append(files, path)
+		}
+	}
+	sort.Strings(files)
+	if len(files) == 0 {
+		return []string{"none yet"}
+	}
+	if len(files) > 8 {
+		files = files[:8]
+	}
+	return files
 }
 
 func stripANSI(s string) string {
