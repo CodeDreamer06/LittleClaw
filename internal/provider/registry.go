@@ -5,8 +5,9 @@ import "fmt"
 type Factory func(Config) (Provider, error)
 
 type Config struct {
-	APIKey string
-	Model  string
+	APIKey  string
+	Model   string
+	APIBase string
 }
 
 type Registry struct {

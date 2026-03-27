@@ -16,6 +16,7 @@ const openAIBaseURL = "https://api.openai.com/v1/chat/completions"
 type OpenAIProvider struct {
 	apiKey string
 	model  string
+	base   string
 	client *http.Client
 }
 
@@ -30,6 +31,7 @@ func NewOpenAIProvider(cfg Config) (Provider, error) {
 	return &OpenAIProvider{
 		apiKey: cfg.APIKey,
 		model:  model,
+		base:   firstNonEmpty(cfg.APIBase, openAIBaseURL),
 		client: &http.Client{Timeout: 2 * time.Minute},
 	}, nil
 }
@@ -121,7 +123,7 @@ func (p *OpenAIProvider) Stream(ctx context.Context, req CompletionRequest) (<-c
 			return
 		}
 
-		httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, openAIBaseURL, bytes.NewReader(body))
+		httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, p.base, bytes.NewReader(body))
 		if err != nil {
 			errs <- err
 			return

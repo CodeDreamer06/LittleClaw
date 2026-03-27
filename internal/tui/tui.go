@@ -27,37 +27,41 @@ type agentEventMsg struct {
 type agentDoneMsg struct{}
 
 type model struct {
-	cfg        config.Config
-	store      *session.Store
-	providers  *provider.Registry
-	provider   provider.Provider
-	toolReg    *tools.Registry
-	runtime    *agent.Runtime
-	session    session.Session
-	textarea   textarea.Model
-	viewport   viewport.Model
-	width      int
-	height     int
-	feed       []string
-	activity   []string
-	helpOpen   bool
-	busy       bool
-	eventCh    <-chan agent.Event
-	status     string
-	statusLine string
+	cfg          config.Config
+	store        *session.Store
+	providers    *provider.Registry
+	provider     provider.Provider
+	toolReg      *tools.Registry
+	runtime      *agent.Runtime
+	session      session.Session
+	textarea     textarea.Model
+	viewport     viewport.Model
+	width        int
+	height       int
+	feed         []string
+	activity     []string
+	helpOpen     bool
+	settingsOpen bool
+	busy         bool
+	eventCh      <-chan agent.Event
+	status       string
+	statusLine   string
 }
 
 var (
-	appBG         = lipgloss.Color("#111318")
-	panelBG       = lipgloss.Color("#161A22")
-	panelBorder   = lipgloss.Color("#2A3140")
-	accent        = lipgloss.Color("#82CFFF")
-	accentWarm    = lipgloss.Color("#F7B267")
-	success       = lipgloss.Color("#9DDE8B")
-	errorColor    = lipgloss.Color("#FF7A90")
-	subtle        = lipgloss.Color("#96A0B5")
-	userColor     = lipgloss.Color("#C3F584")
-	assistantTone = lipgloss.Color("#F4F7FF")
+	appBG         = lipgloss.Color("#FFF8F0")
+	panelBG       = lipgloss.Color("#FFFDF9")
+	panelBorder   = lipgloss.Color("#F4B6A6")
+	accent        = lipgloss.Color("#E87461")
+	accentSoft    = lipgloss.Color("#FFD8C2")
+	accentWarm    = lipgloss.Color("#FFAF87")
+	success       = lipgloss.Color("#5E9C76")
+	errorColor    = lipgloss.Color("#D95D74")
+	subtle        = lipgloss.Color("#7C6F68")
+	userColor     = lipgloss.Color("#A65E2E")
+	assistantTone = lipgloss.Color("#4A403A")
+	candy         = lipgloss.Color("#F7C7D9")
+	berry         = lipgloss.Color("#C66B7B")
 )
 
 type Options struct {
@@ -132,14 +136,24 @@ func newModel(cfg config.Config, opts Options) (model, error) {
 }
 
 func buildProvider(registry *provider.Registry, cfg config.Config) (provider.Provider, string) {
+	profile := cfg.ProviderProfile(cfg.Provider)
+	apiKey := profile.APIKey
+	if apiKey == "" {
+		apiKey = os.Getenv("OPENAI_API_KEY")
+	}
 	llm, err := registry.Create(cfg.Provider, provider.Config{
-		APIKey: os.Getenv("OPENAI_API_KEY"),
-		Model:  cfg.Model,
+		APIKey:  apiKey,
+		Model:   firstNonEmpty(cfg.Model, profile.DefaultModel),
+		APIBase: profile.BaseURL,
 	})
 	if err == nil {
-		return llm, "✨ OpenAI ready"
+		host := profile.BaseURL
+		if host == "" {
+			host = "default api"
+		}
+		return llm, "✨ provider ready • " + host
 	}
-	return provider.NewFallbackProvider("LittleClaw is running in offline fallback mode. Set OPENAI_API_KEY to enable the OpenAI provider."), "⚠️ fallback provider active"
+	return provider.NewFallbackProvider("LittleClaw is running in offline fallback mode. Open /settings or use /apikey and /baseurl to configure a provider from inside the TUI."), "⚠️ fallback provider active"
 }
 
 func (m model) Init() tea.Cmd {
@@ -169,6 +183,9 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.handleParsed(command.Parsed{Kind: command.KindNew})
 		case msg.Type == tea.KeyCtrlL:
 			return m.handleParsed(command.Parsed{Kind: command.KindCompact})
+		case msg.Type == tea.KeyCtrlP:
+			m.settingsOpen = !m.settingsOpen
+			return m, nil
 		case msg.String() == "tab":
 			m.helpOpen = !m.helpOpen
 			return m, nil
@@ -230,13 +247,21 @@ func (m model) View() string {
 	}
 
 	header := lipgloss.NewStyle().
-		Foreground(accent).
+		Foreground(berry).
 		Bold(true).
-		Render(fmt.Sprintf("🐾 LittleClaw  •  %s  •  %s", m.session.ID, m.statusLine))
+		Render(fmt.Sprintf("🐾 LittleClaw  ♡  session %s  ♡  %s", m.session.ID, m.statusLine))
 
 	status := lipgloss.NewStyle().
 		Foreground(subtle).
-		Render(fmt.Sprintf("cwd %s   provider %s   model %s   state %s   compacted %t", m.session.CWD, m.provider.Name(), m.session.Model, m.status, m.session.Compacted))
+		Render(fmt.Sprintf("cwd %s   provider %s   model %s   state %s   compacted %t", shrinkPath(m.session.CWD, 40), m.provider.Name(), m.session.Model, m.status, m.session.Compacted))
+
+	hero := lipgloss.NewStyle().
+		Foreground(accent).
+		Background(accentSoft).
+		Padding(1, 2).
+		Bold(true).
+		Width(m.width - 2).
+		Render("ฅ^•ﻌ•^ฅ  Claw is awake  •  streaming, resumable, and a little dramatic")
 
 	chat := panelStyle().
 		Width(max(30, (m.width*2/3)-2)).
@@ -253,9 +278,12 @@ func (m model) View() string {
 		Render(m.textarea.View())
 
 	body := lipgloss.JoinHorizontal(lipgloss.Top, chat, side)
-	out := lipgloss.JoinVertical(lipgloss.Left, header, status, body, composer)
+	out := lipgloss.JoinVertical(lipgloss.Left, header, status, hero, body, composer, m.footerView())
 	if m.helpOpen {
-		out += "\n" + panelStyle().Width(m.width-2).Render("⌘ shortcuts: ctrl+n new • ctrl+l compact • ctrl+c interrupt/quit • tab toggle help\n"+command.HelpText())
+		out += "\n" + panelStyle().Width(m.width-2).Render("⌘ shortcuts: ctrl+n new • ctrl+l compact • ctrl+p settings • ctrl+c interrupt/quit • tab toggle help\n"+command.HelpText())
+	}
+	if m.settingsOpen {
+		out += "\n" + panelStyle().Width(m.width-2).Render(m.settingsView())
 	}
 	return lipgloss.NewStyle().Background(appBG).Padding(1, 1).Render(out)
 }
@@ -325,9 +353,11 @@ func (m model) handleParsed(parsed command.Parsed) (tea.Model, tea.Cmd) {
 			m.pushActivity("providers: " + strings.Join(m.providers.Names(), ", "))
 			break
 		}
+		profile := m.cfg.ProviderProfile(parsed.Arg)
 		llm, err := m.providers.Create(parsed.Arg, provider.Config{
-			APIKey: os.Getenv("OPENAI_API_KEY"),
-			Model:  m.session.Model,
+			APIKey:  profile.APIKey,
+			Model:   m.session.Model,
+			APIBase: profile.BaseURL,
 		})
 		if err != nil {
 			m.pushActivity("⚠️ " + err.Error())
@@ -340,6 +370,32 @@ func (m model) handleParsed(parsed command.Parsed) (tea.Model, tea.Cmd) {
 		_ = config.Save(m.cfg)
 		_ = m.store.Save(m.session)
 		m.pushActivity("🔌 provider set to " + parsed.Arg)
+	case command.KindSettings:
+		m.settingsOpen = !m.settingsOpen
+	case command.KindAPIKey:
+		if parsed.Arg == "" {
+			m.pushActivity("🔑 current api key: " + maskedKey(m.cfg.ProviderProfile(m.cfg.Provider).APIKey))
+			break
+		}
+		profile := m.cfg.ProviderProfile(m.cfg.Provider)
+		profile.APIKey = parsed.Arg
+		m.cfg.Providers[m.cfg.Provider] = profile
+		_ = config.Save(m.cfg)
+		m.provider, m.statusLine = buildProvider(m.providers, m.cfg)
+		m.runtime = agent.NewRuntime(m.provider, m.toolReg, m.store, m.session.CWD, m.cfg.ToolsTimeoutSecs)
+		m.pushActivity("🔑 saved api key for " + m.cfg.Provider)
+	case command.KindBaseURL:
+		if parsed.Arg == "" {
+			m.pushActivity("🌐 current base url: " + m.cfg.ProviderProfile(m.cfg.Provider).BaseURL)
+			break
+		}
+		profile := m.cfg.ProviderProfile(m.cfg.Provider)
+		profile.BaseURL = parsed.Arg
+		m.cfg.Providers[m.cfg.Provider] = profile
+		_ = config.Save(m.cfg)
+		m.provider, m.statusLine = buildProvider(m.providers, m.cfg)
+		m.runtime = agent.NewRuntime(m.provider, m.toolReg, m.store, m.session.CWD, m.cfg.ToolsTimeoutSecs)
+		m.pushActivity("🌐 base url saved for " + m.cfg.Provider)
 	case command.KindCWD:
 		if parsed.Arg == "" {
 			m.pushActivity("cwd " + m.session.CWD)
@@ -388,8 +444,8 @@ func waitForAgent(ch <-chan agent.Event) tea.Cmd {
 
 func (m *model) rebuildFeed() {
 	m.feed = []string{
-		lipgloss.NewStyle().Foreground(accentWarm).Bold(true).Render("🦀 Mission Control"),
-		lipgloss.NewStyle().Foreground(subtle).Render("Slash commands: /new /compact /sessions /switch /model /provider /cwd /tools /help /clear /exit"),
+		lipgloss.NewStyle().Foreground(berry).Bold(true).Render("🩷 Claw Lounge"),
+		lipgloss.NewStyle().Foreground(subtle).Render("Slash commands: /new /compact /sessions /switch /model /provider /settings /apikey /baseurl /cwd /tools /help /clear /exit"),
 	}
 	for _, msg := range m.session.Messages {
 		switch msg.Role {
@@ -440,8 +496,9 @@ func (m *model) appendAssistantChunk(chunk string) {
 
 func (m model) activityView() []string {
 	lines := []string{
-		lipgloss.NewStyle().Foreground(accent).Bold(true).Render("⚙️ Activity"),
-		lipgloss.NewStyle().Foreground(subtle).Render("tab toggles help"),
+		lipgloss.NewStyle().Foreground(accent).Bold(true).Render("🎀 Activity Garden"),
+		lipgloss.NewStyle().Foreground(subtle).Render("tab help • ctrl+p settings"),
+		lipgloss.NewStyle().Foreground(berry).Render("provider " + m.cfg.Provider + " • key " + maskedKey(m.cfg.ProviderProfile(m.cfg.Provider).APIKey)),
 	}
 	if len(m.activity) == 0 {
 		lines = append(lines, lipgloss.NewStyle().Foreground(subtle).Render("No activity yet"))
@@ -454,11 +511,11 @@ func (m model) activityView() []string {
 }
 
 func renderUser(text string) string {
-	return lipgloss.NewStyle().Foreground(userColor).Bold(true).Render("🧑 " + text)
+	return lipgloss.NewStyle().Foreground(userColor).Bold(true).Render("🧑‍💻 " + text)
 }
 
 func renderAssistant(text string) string {
-	return lipgloss.NewStyle().Foreground(assistantTone).Render("🤖 " + text)
+	return lipgloss.NewStyle().Foreground(assistantTone).Render("🐾 " + text)
 }
 
 func renderToolResult(toolName, body string) string {
@@ -472,6 +529,57 @@ func panelStyle() lipgloss.Style {
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(panelBorder).
 		Padding(1, 2)
+}
+
+func (m model) settingsView() string {
+	profile := m.cfg.ProviderProfile(m.cfg.Provider)
+	lines := []string{
+		lipgloss.NewStyle().Foreground(accent).Bold(true).Render("⚙️ Provider Studio"),
+		"provider: " + m.cfg.Provider,
+		"model: " + m.session.Model,
+		"api key: " + maskedKey(profile.APIKey),
+		"base url: " + profile.BaseURL,
+		"",
+		"use inside TUI:",
+		"/provider openai",
+		"/apikey <secret>",
+		"/baseurl <url>",
+		"/model <name>",
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (m model) footerView() string {
+	return lipgloss.NewStyle().
+		Foreground(subtle).
+		Width(m.width - 2).
+		Render("cute mode enabled ✿  tools are autonomous by default  ✿  progress gets logged in README")
+}
+
+func maskedKey(value string) string {
+	if value == "" {
+		return "(unset)"
+	}
+	if len(value) <= 8 {
+		return "••••" + value[len(value)-2:]
+	}
+	return value[:4] + strings.Repeat("•", len(value)-8) + value[len(value)-4:]
+}
+
+func shrinkPath(path string, limit int) string {
+	if len(path) <= limit {
+		return path
+	}
+	return "…" + path[len(path)-limit+1:]
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if value != "" {
+			return value
+		}
+	}
+	return ""
 }
 
 func stripANSI(s string) string {

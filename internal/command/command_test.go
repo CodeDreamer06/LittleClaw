@@ -28,6 +28,16 @@ func TestParseCommand(t *testing.T) {
 	}
 }
 
+func TestParseSettingsCommand(t *testing.T) {
+	parsed, err := Parse("/baseurl https://example.com/v1/chat/completions")
+	if err != nil {
+		t.Fatalf("Parse returned error: %v", err)
+	}
+	if parsed.Kind != KindBaseURL {
+		t.Fatalf("expected baseurl, got %s", parsed.Kind)
+	}
+}
+
 func TestParseUnknown(t *testing.T) {
 	if _, err := Parse("/mystery"); err == nil {
 		t.Fatal("expected error for unknown command")

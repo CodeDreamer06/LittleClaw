@@ -25,15 +25,15 @@ Most AI tools feel like *chatbots in a browser window*. LittleClaw feels like *t
 LittleClaw is already very capable! Here's what's waiting for you:
 
 ### The Experience 💫
-- **🫧 Bubble Tea + Lip Gloss TUI** — Beautiful split chat/activity layout that feels snappy
-- **💬 Slash commands** — `/new`, `/compact`, `/sessions`, `/switch`, `/model`, `/provider`, `/cwd`, `/tools`, `/help`, `/clear`, `/exit`
+- **🫧 Bubble Tea + Lip Gloss TUI** — Warmer pastel UI, stronger panels, cute status surfaces, and an in-app settings drawer
+- **💬 Slash commands** — `/new`, `/compact`, `/sessions`, `/switch`, `/model`, `/provider`, `/settings`, `/apikey`, `/baseurl`, `/cwd`, `/tools`, `/help`, `/clear`, `/exit`
 - **🔄 Resumable conversations** — Pick up exactly where you left off
 - **🗂️ Persisted sessions** — Everything saved to disk, never lost
 - **🧠 Session summaries** — Compact long conversations automatically
 
 ### Smart Execution 🛠️
-- **🤖 Autonomous tools** — Shell, file reads, file writes, directory listing
-- **🔌 Provider abstraction** — OpenAI implementation with graceful offline fallback
+- **🤖 Autonomous tools** — Shell, search, file reads/writes/appends, mkdir, cwd, directory listing
+- **🔌 Provider abstraction** — OpenAI implementation with configurable API key and base URL saved from inside the TUI
 - **⏸️ Interrupt anytime** — `ctrl+c` when you need to pause or pivot
 
 ### Developer Happiness 🧑‍💻
@@ -81,7 +81,7 @@ littleclaw/
 
 - **🍎 macOS** (or another Unix-like terminal environment)
 - **🐹 Go `1.26.1`** toolchain
-- **🔑 `OPENAI_API_KEY`** set in your environment
+- **🔑 Provider credentials configured inside the TUI** or via config JSON
 
 The module uses:
 - `go 1.25.0`
@@ -96,11 +96,16 @@ The module uses:
 git clone https://github.com/CodeDreamer06/LittleClaw.git
 cd littleclaw
 
-# Set your key
-export OPENAI_API_KEY=your_key_here
-
 # Launch! 🚀
 go run ./cmd/claw
+```
+
+Then inside the TUI:
+
+```text
+/provider openai
+/apikey <your-key>
+/baseurl https://api.openai.com/v1/chat/completions
 ```
 
 ### Build Binary 🏗️
@@ -139,6 +144,9 @@ claw sessions             # See all conversations 📋
 /switch <id>  🔄  Jump to session
 /model <name> 🧠  Change AI model
 /provider <n> 🔌  Switch provider
+/settings     ⚙️  Toggle provider studio
+/apikey <k>   🔑  Save API key for current provider
+/baseurl <u>  🌐  Save API base URL for current provider
 /cwd <path>   📁  Change working dir
 /tools        🛠️  See available tools
 /help         ❓  Get help
@@ -151,6 +159,7 @@ claw sessions             # See all conversations 📋
 ```text
 ctrl+n    🆕  New conversation
 ctrl+l    🗜️  Compact conversation
+ctrl+p    ⚙️  Toggle settings studio
 ctrl+c    ⏹️  Interrupt work (or quit)
 tab       ❓  Toggle help panel
 enter     ⬆️  Submit prompt
@@ -195,7 +204,12 @@ LittleClaw lives in your user config directory:
 - `openai` — The smart one 🧠
 - `fallback` — Offline mode when you need it 🌙
 
-**Adding more:** Just implement the `Provider` interface in `internal/provider`. It's designed to be welcoming to new friends!
+Each provider profile can now carry:
+- API key
+- custom API base URL
+- default model
+
+**Adding more:** Implement the `Provider` interface in `internal/provider`, then give it a config profile entry and a TUI-facing command path.
 
 ---
 
@@ -258,6 +272,18 @@ go test ./...
 - ✅ Go `1.26.1` toolchain aligned
 - ✅ Core runtime built
 - ✅ Provider layer + OpenAI implementation
+- ✅ `claw` promoted as the primary binary
+- ✅ richer built-in tools added
+- ✅ provider API key/base URL now configurable from inside the TUI
+- ✅ TUI visual pass with a more playful, pastel layout
+- ✅ tests added for config defaults and custom provider base URLs
+
+### 🔜 Highest-Value Remaining Work
+- daemon mode for true 24/7 background execution
+- more provider implementations
+- long-term memory across sessions
+- diff-aware edit review before writes
+- plugin/automation system
 - ✅ Session store with persistence
 - ✅ TUI with Bubble Tea
 - ✅ CLI resume/list flows
