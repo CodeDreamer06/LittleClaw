@@ -89,12 +89,36 @@ The module uses:
 
 (These match the latest stable as of March 27, 2026)
 
-### Quick Start ⚡
+### Install 🚀
+
+Homebrew — macOS and Linux:
 
 ```bash
-# Clone and enter
-git clone https://github.com/CodeDreamer06/LittleClaw.git
-cd littleclaw
+brew install Abhinav-Prabhakar/tap/littleclaw
+```
+
+Windows:
+
+```powershell
+winget install AbhinavPrabhakar.LittleClaw
+```
+
+Or with Scoop:
+
+```powershell
+scoop bucket add abhinav https://github.com/Abhinav-Prabhakar/ScoopBucket
+scoop install littleclaw
+```
+
+Prebuilt archives for macOS, Linux, and Windows are on the [Releases page](https://github.com/Abhinav-Prabhakar/LittleClaw/releases). They include `claw` and the `littleclaw` compatibility alias.
+
+### Quick Start ⚡
+
+From source:
+
+```bash
+git clone https://github.com/Abhinav-Prabhakar/LittleClaw.git
+cd LittleClaw
 
 # Launch! 🚀
 go run ./cmd/claw
